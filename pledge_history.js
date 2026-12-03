@@ -3,8 +3,9 @@
 // Do not hand-edit; each full refresh appends (or replaces) the entry for its own date.
 // Resident subscriptions with a pledge, $ per 4-week cycle. active = Contribution Status
 // Active · pending = pledged / invoiced, not paying.
-// 1 snapshots: 2026-11-18 → 2026-11-18
+// 2 snapshots: 2026-11-18 → 2026-12-03
 
 const PLEDGE_HISTORY = [
-  {"date":"2026-11-18","active":{"n":1614,"mean":27.04,"median":20},"pending":{"n":438,"mean":17.96,"median":20}}
+  {"date":"2026-11-18","active":{"n":1614,"mean":27.04,"median":20},"pending":{"n":438,"mean":17.96,"median":20}},
+  {"date":"2026-12-03","active":{"n":1601,"mean":27.19,"median":20},"pending":{"n":459,"mean":17.14,"median":20}}
 ];
