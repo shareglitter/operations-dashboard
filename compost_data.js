@@ -1,11 +1,11 @@
 // Glitter Pilots Dashboard — Compost site usage (vendor pickup log)
-// Auto-generated 2026-12-02 by compost_refresh.js — do not hand-edit.
+// Auto-generated 2026-12-03 by compost_refresh.js — do not hand-edit.
 // Source: Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)
-// 161 pickups, 2026-04-01 → 2026-12-01, 5 sites, 2 flags
+// 162 pickups, 2026-04-01 → 2026-12-02, 5 sites, 2 flags
 
 const COMPOST_DATA = {
- "asOf": "2026-12-01",
- "generated": "2026-12-02",
+ "asOf": "2026-12-02",
+ "generated": "2026-12-03",
  "source": "Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)",
  "binGallons": 32,
  "lbsPerGallon": 4,
@@ -19,10 +19,10 @@ const COMPOST_DATA = {
   "FULL_OF_RECENT": 2
  },
  "network": {
-  "ratio": 0.9,
-  "weekGallons": 32,
-  "weekLbs": 128,
-  "weekPickups": 3
+  "ratio": 1,
+  "weekGallons": 48,
+  "weekLbs": 192,
+  "weekPickups": 4
  },
  "sites": [
   {
@@ -80,21 +80,21 @@ const COMPOST_DATA = {
    "note": null,
    "day": "Wed",
    "first": "2026-04-01",
-   "last": "2026-11-25",
+   "last": "2026-12-02",
    "lastStatus": "pickup",
    "lastGallons": 16,
-   "lastVisit": "2026-11-25",
-   "pickups": 35,
+   "lastVisit": "2026-12-02",
+   "pickups": 36,
    "skips": 0,
    "empties": 0,
    "fulls": 4,
-   "gallons": 464,
-   "lbs": 1856,
+   "gallons": 480,
+   "lbs": 1920,
    "recentN": 3,
-   "recentAvg": 10.7,
+   "recentAvg": 13.3,
    "baselineN": 8,
-   "baselineAvg": 14,
-   "ratio": 0.76,
+   "baselineAvg": 13,
+   "ratio": 1.03,
    "recentFulls": 0
   },
   {
@@ -1434,6 +1434,14 @@ const COMPOST_DATA = {
    "gallons": 16,
    "lbs": 64,
    "desc": "1/2 full"
+  },
+  {
+   "site": "uber",
+   "date": "2026-12-02",
+   "status": "pickup",
+   "gallons": 16,
+   "lbs": 64,
+   "desc": "1/2 full"
   }
  ],
  "flags": [
@@ -1447,7 +1455,7 @@ const COMPOST_DATA = {
    "site": "christian",
    "level": "investigate",
    "kind": "drop",
-   "text": "Usage dropped: last 3 pickups average 5.3 gal vs 10 gal over the 8 before (−47%), while the other sites held (−11%) — check for contamination, access or signage"
+   "text": "Usage dropped: last 3 pickups average 5.3 gal vs 10 gal over the 8 before (−47%), while the other sites held (+0%) — check for contamination, access or signage"
   }
  ],
  "issues": [
