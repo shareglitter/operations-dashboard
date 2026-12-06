@@ -1,11 +1,11 @@
 // Glitter Pilots Dashboard — Compost site usage (vendor pickup log)
-// Auto-generated 2026-12-05 by compost_refresh.js — do not hand-edit.
+// Auto-generated 2026-12-06 by compost_refresh.js — do not hand-edit.
 // Source: Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)
 // 162 pickups, 2026-04-01 → 2026-12-02, 5 sites, 3 flags
 
 const COMPOST_DATA = {
  "asOf": "2026-12-02",
- "generated": "2026-12-05",
+ "generated": "2026-12-06",
  "source": "Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)",
  "binGallons": 32,
  "lbsPerGallon": 4,
@@ -1455,7 +1455,7 @@ const COMPOST_DATA = {
    "site": "green",
    "level": "urgent",
    "kind": "missed",
-   "text": "Nothing logged in 12 days (last pickup Nov 23) — missed pickup, or the sheet is behind"
+   "text": "Nothing logged in 13 days (last pickup Nov 23) — missed pickup, or the sheet is behind"
   },
   {
    "site": "christian",
