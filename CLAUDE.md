@@ -122,7 +122,7 @@ Still manual: `Cleaner Churn %` (needs a Cleaners table), `Partnerships`,
 The three block-state metrics are **snapshots of Blocks as it stands right now**,
 not as of month end — they cannot be back-computed. Run the refresh promptly.
 
-## Block growth: three kinds, 42-day window
+## Block growth: block kinds, 42-day window
 
 `buildBlockSeries` (and the live current-month mirror in `index.html`
 `fetchBlockData`) classify every block one of three ways — `blockKind()`:
@@ -134,7 +134,18 @@ not as of month end — they cannot be back-computed. Run the refresh promptly.
   between true core and true grant, so they get their own line
 - **proj** — Funding Type = Project (SSNE / SSW / SSNW grants etc.)
 
-Rows carry `core_/spons_/proj_active`, `new_*`, `churned_*` and totals. The
+**Core is displayed as two lines (Dec 2026, Morgan's ask):** `res` = Funding
+Type Resident, shown as "Resident", and `other` = Community / Commercial, both
+without a `Projects` tag. Reason: 11 seasonal "…Weeds" Community blocks ended
+mid-Oct 2026 and made November read as 25 core churns when 14 were resident.
+The tab's views are All / Resident / Community-Commercial / Sponsored /
+Project. Rows carry `res_*` and `other_*` **alongside** `core_*` (= res +
+other): the KPIs, `reportShifts()`, the Data Table and the CSV still read
+`core_*`, so "core" keeps one meaning everywhere else. Tiles and filter buttons
+are built from `BLOCK_KINDS` in `index.html`; if `data.js` predates the split
+(`HAS_RES_SPLIT` false) the tab falls back to a single Core line.
+
+Rows carry `core_/res_/other_/spons_/proj_active`, `new_*`, `churned_*` and totals. The
 president's Block Growth % and Monthly Churn % stay **core-only**; the Block
 Health tab and the Funded Blocks KPI still count sponsored blocks as core
 (Funding Type only). That asymmetry is deliberate — Sep 2026 reconciliation:

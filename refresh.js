@@ -49,11 +49,15 @@ const FUNDING_LEVEL = 'Funding Level (with Override and Cap)';
 // 0 / 0.25 / 0.5 / 1, so every block under 25% reads as exactly 0.
 const LIVE_PLEDGE_STATUSES = ['Active', 'Missing Payment', 'Pledged, Block Not Active', 'Pledged, Not Yet Paying', 'Invoice Sent'];
 
-// Block growth splits blocks three ways. `Funding Type = Project` is a true
+// Block growth splits blocks four ways. `Funding Type = Project` is a true
 // project/grant block. A neighbor-funded block that also carries a `Projects`
-// tag (Area32, TCB South St, WPNA…) is "sponsored": it sits between core and
+// tag (TCB South St, WPNA…) is "sponsored": it sits between core and
 // project, so it gets its own line instead of being lumped in with grants.
-// Everything else is core. The president's growth/churn KPIs use core only.
+// What is left is core, shown on the Block Growth tab as two lines (Dec 2026):
+// `res` = Funding Type Resident, `other` = Community / Commercial (the seasonal
+// "…Weeds" Community blocks made resident churn look worse than it was).
+// The president's growth/churn KPIs still use core = res + other, so every row
+// keeps `core_*` alongside `res_*` / `other_*`.
 // Blocks flagged `Exclude from Dashboard` (placeholders / test blocks such as
 // ImpactFund and 1300Walnut) are dropped from every block-level series and KPI.
 const EXCLUDE_FLAG = 'Exclude from Dashboard';
@@ -62,7 +66,7 @@ const keepBlock = r => !r.fields[EXCLUDE_FLAG];
 function blockKind(f) {
   if (f['Funding Type'] === 'Project') return 'proj';
   if (f['Projects']) return 'spons';
-  return 'core';
+  return f['Funding Type'] === 'Resident' ? 'res' : 'other';
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -225,8 +229,8 @@ async function buildBlockSeries(byBlock) {
     const me = Date.UTC(y, m, 1);              // exclusive: first instant of next month
     const cutoff = me - CHURN_DAYS * 86400000;
 
-    const active = { core: 0, spons: 0, proj: 0 };
-    const fresh  = { core: 0, spons: 0, proj: 0 };
+    const active = { res: 0, other: 0, spons: 0, proj: 0 };
+    const fresh  = { res: 0, other: 0, spons: 0, proj: 0 };
     const curActive = new Set();
 
     blocks.forEach((b, i) => {
@@ -240,18 +244,22 @@ async function buildBlockSeries(byBlock) {
     // Churn split by kind: the president's Monthly Churn % is a core-block rate,
     // so a month where project blocks roll off shouldn't read as core churn.
     const churnedIdx = idx > 0 ? [...prevActive].filter(i => !curActive.has(i)) : [];
-    const gone = { core: 0, spons: 0, proj: 0 };
+    const gone = { res: 0, other: 0, spons: 0, proj: 0 };
     churnedIdx.forEach(i => gone[blocks[i].kind]++);
     prevActive = curActive;
 
     return {
       month: `${y}-${String(m).padStart(2, '0')}`,
-      core_active: active.core, spons_active: active.spons, proj_active: active.proj,
-      total_active: active.core + active.spons + active.proj,
-      new_core: fresh.core, new_spons: fresh.spons, new_proj: fresh.proj,
+      core_active: active.res + active.other,
+      res_active: active.res, other_active: active.other,
+      spons_active: active.spons, proj_active: active.proj,
+      total_active: active.res + active.other + active.spons + active.proj,
+      new_core: fresh.res + fresh.other, new_res: fresh.res, new_other: fresh.other,
+      new_spons: fresh.spons, new_proj: fresh.proj,
       churned: churnedIdx.length,
-      churned_core: gone.core, churned_spons: gone.spons, churned_proj: gone.proj,
-      net: (fresh.core + fresh.spons + fresh.proj) - churnedIdx.length
+      churned_core: gone.res + gone.other, churned_res: gone.res, churned_other: gone.other,
+      churned_spons: gone.spons, churned_proj: gone.proj,
+      net: (fresh.res + fresh.other + fresh.spons + fresh.proj) - churnedIdx.length
     };
   });
 }

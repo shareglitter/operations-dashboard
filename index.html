@@ -172,18 +172,10 @@
 <div id="tab-blocks" class="tab-content">
   <div class="stat-row" id="stats-blocks">
     <div class="stat"><div class="stat-label">Active Blocks</div><div class="stat-value" style="color:#1a7a4a" id="sb-total"><div class="loading"><div class="spinner"></div></div></div><div class="stat-sub" id="sb-total-sub"></div></div>
-    <div class="stat"><div class="stat-label">Core Blocks</div><div class="stat-value" style="color:#1a7a4a" id="sb-core">—</div><div class="stat-sub">Resident / Community / Comm.</div></div>
-    <div class="stat"><div class="stat-label">Sponsored Blocks</div><div class="stat-value" style="color:#b8960b" id="sb-spons">—</div><div class="stat-sub">Neighbor-funded, in a project (Area32, TCB…)</div></div>
-    <div class="stat"><div class="stat-label">Project Blocks</div><div class="stat-value" id="sb-proj">—</div><div class="stat-sub">Grant & project-funded</div></div>
-    <div class="stat"><div class="stat-label">Churned Last Mo</div><div class="stat-value" style="color:#b03a2e" id="sb-churn">—</div><div class="stat-sub">last clean >42 days</div></div>
   </div>
 
-  <div class="toggle-row" id="toggle-blocks">
-    <button class="toggle-btn active" onclick="setBlockFilter('all')">All blocks</button>
-    <button class="toggle-btn" onclick="setBlockFilter('core')">Core only</button>
-    <button class="toggle-btn" onclick="setBlockFilter('sponsored')">Sponsored only</button>
-    <button class="toggle-btn" onclick="setBlockFilter('project')">Project only</button>
-  </div>
+  <!-- Kind tiles and filter buttons are built from BLOCK_KINDS (updateBlockStats / renderBlockCharts) -->
+  <div class="toggle-row" id="toggle-blocks"></div>
 
   <div class="chart-card">
     <div class="chart-title">Cumulative Active Blocks</div>
@@ -594,8 +586,9 @@ async function fetchBlockData() {
       blocks.push({
         first: new Date(f['First Clean Date']),
         last: new Date(f['Last Clean Date [Rollup]']),
-        // Same three-way split as refresh.js blockKind(): keep them in sync.
-        kind: f['Funding Type'] === 'Project' ? 'proj' : f['Projects'] ? 'spons' : 'core'
+        // Same four-way split as refresh.js blockKind(): keep them in sync.
+        kind: f['Funding Type'] === 'Project' ? 'proj' : f['Projects'] ? 'spons'
+            : f['Funding Type'] === 'Resident' ? 'res' : 'other'
       });
     }
 
@@ -617,8 +610,8 @@ async function fetchBlockData() {
 
     const prevActive = new Set();
     const curActive = new Set();
-    const active = { core: 0, spons: 0, proj: 0 };
-    const fresh  = { core: 0, spons: 0, proj: 0 };
+    const active = { res: 0, other: 0, spons: 0, proj: 0 };
+    const fresh  = { res: 0, other: 0, spons: 0, proj: 0 };
 
     blocks.forEach((b, i) => {
       if (b.first <= prevMe && b.last >= prevCutoff) prevActive.add(i);
@@ -626,19 +619,22 @@ async function fetchBlockData() {
       if (b.first >= ms && b.first < today) fresh[b.kind]++;
     });
 
-    const gone = { core: 0, spons: 0, proj: 0 };
+    const gone = { res: 0, other: 0, spons: 0, proj: 0 };
     [...prevActive].filter(i => !curActive.has(i)).forEach(i => gone[blocks[i].kind]++);
-    const churned = gone.core + gone.spons + gone.proj;
+    const churned = gone.res + gone.other + gone.spons + gone.proj;
 
     // Only add if not already in historical
     if (!HIST_BLOCKS.some(d => d.month === curMonthStr)) {
       allBlocks.push({
         month: curMonthStr,
-        core_active: active.core, spons_active: active.spons, proj_active: active.proj,
-        total_active: active.core + active.spons + active.proj,
-        new_core: fresh.core, new_spons: fresh.spons, new_proj: fresh.proj,
-        churned, churned_core: gone.core, churned_spons: gone.spons, churned_proj: gone.proj,
-        net: (fresh.core + fresh.spons + fresh.proj) - churned, _partial: true
+        core_active: active.res + active.other, res_active: active.res, other_active: active.other,
+        spons_active: active.spons, proj_active: active.proj,
+        total_active: active.res + active.other + active.spons + active.proj,
+        new_core: fresh.res + fresh.other, new_res: fresh.res, new_other: fresh.other,
+        new_spons: fresh.spons, new_proj: fresh.proj,
+        churned, churned_core: gone.res + gone.other, churned_res: gone.res, churned_other: gone.other,
+        churned_spons: gone.spons, churned_proj: gone.proj,
+        net: (fresh.res + fresh.other + fresh.spons + fresh.proj) - churned, _partial: true
       });
     }
 
@@ -669,9 +665,6 @@ function switchTab(tab) {
 
 function setBlockFilter(f) {
   blockFilter = f;
-  document.querySelectorAll('#toggle-blocks .toggle-btn').forEach((b, i) => {
-    b.classList.toggle('active', ['all', 'core', 'project'][i] === f);
-  });
   renderBlockCharts();
 }
 
@@ -1050,20 +1043,31 @@ function renderOverdue(records) {
 // ── Block charts ──
 function updateBlockStats() {
   const last = allBlocks.filter(d => !d._partial).pop() || allBlocks[allBlocks.length - 1];
-  document.getElementById('sb-total').textContent = fN(last.total_active);
-  document.getElementById('sb-total-sub').textContent = shortM(last.month) + (last._partial ? ' *' : '');
-  document.getElementById('sb-core').textContent = fN(last.core_active);
-  document.getElementById('sb-spons').textContent = fN(last.spons_active || 0);
-  document.getElementById('sb-proj').textContent = fN(last.proj_active);
-  document.getElementById('sb-churn').textContent = fN(last.churned);
+  const tile = (label, value, sub, color) =>
+    `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value"${color ? ` style="color:${color}"` : ''}>${value}</div><div class="stat-sub">${sub}</div></div>`;
+  const row = document.getElementById('stats-blocks');
+  row.style.gridTemplateColumns = 'repeat(auto-fit, minmax(140px, 1fr))';   // 5–6 tiles; wraps on narrow screens
+  row.innerHTML =
+    tile('Active Blocks', fN(last.total_active), shortM(last.month) + (last._partial ? ' *' : ''), '#1a7a4a') +
+    BLOCK_KINDS.map(k => tile(k.tile, fN(kv(last, k.key + '_active')), k.sub, k.color)).join('') +
+    tile('Churned Last Mo', fN(last.churned), 'all kinds · last clean >42 days', '#b03a2e');
 }
 
 // Block kinds in stack order. Rows in data.js written before the three-way
 // split have no `spons_*` fields; kv() reads those as 0 so the tab still renders.
+// Core is shown as two lines, Resident and Community / Commercial (Dec 2026).
+// Until a full refresh has rewritten data.js with `res_*` / `other_*`, fall
+// back to the single Core line so history doesn't read as zero.
+const HAS_RES_SPLIT = HIST_BLOCKS.some(d => d.res_active != null);
 const BLOCK_KINDS = [
-  { key: 'core',  filter: 'core',      label: 'Core',            color: '#1a7a4a' },
-  { key: 'spons', filter: 'sponsored', label: 'Sponsored',       color: '#b8960b' },
-  { key: 'proj',  filter: 'project',   label: 'Project / Grant', color: '#5db88a' },
+  ...(HAS_RES_SPLIT ? [
+    { key: 'res',   label: 'Resident',               tile: 'Resident Blocks',        sub: 'Resident-funded, no project tag',        color: '#1a7a4a' },
+    { key: 'other', label: 'Community / Commercial', tile: 'Community / Commercial', sub: 'Other neighbor-funded, no project tag', color: '#3b6fb6' },
+  ] : [
+    { key: 'core',  label: 'Core',                   tile: 'Core Blocks',            sub: 'Resident / Community / Comm.',           color: '#1a7a4a' },
+  ]),
+  { key: 'spons', label: 'Sponsored',       tile: 'Sponsored Blocks', sub: 'Neighbor-funded, in a project (TCB, WPNA…)', color: '#b8960b' },
+  { key: 'proj',  label: 'Project / Grant', tile: 'Project Blocks',   sub: 'Grant & project-funded',                     color: '#5db88a' },
 ];
 const kv = (d, k) => d[k] || 0;
 
@@ -1071,7 +1075,10 @@ function renderBlockCharts() {
   const data = allBlocks;
   const labels = xLabels(data);
   const f = blockFilter;
-  const kinds = f === 'all' ? BLOCK_KINDS : BLOCK_KINDS.filter(k => k.filter === f);
+  const kinds = f === 'all' ? BLOCK_KINDS : BLOCK_KINDS.filter(k => k.key === f);
+  document.getElementById('toggle-blocks').innerHTML =
+    [{ key: 'all', label: 'All blocks' }, ...BLOCK_KINDS.map(k => ({ key: k.key, label: k.label + ' only' }))]
+      .map(k => `<button class="toggle-btn${k.key === f ? ' active' : ''}" onclick="setBlockFilter('${k.key}')">${k.label}</button>`).join('');
   const activeOf = d => kinds.reduce((s, k) => s + kv(d, k.key + '_active'), 0);
   const newOf = d => kinds.reduce((s, k) => s + kv(d, 'new_' + k.key), 0);
   // Per-kind churn exists on rows written after the split. Older rows only carry
