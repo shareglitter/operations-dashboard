@@ -190,6 +190,13 @@
     <div class="canvas-wrap"><canvas id="chart-blocks-flow"></canvas></div>
     <div class="legend" id="legend-blocks-flow"></div>
   </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Churned Blocks <span id="churn-count" style="font-weight:400;color:#9b9b96"></span></div>
+    <div class="chart-sub" id="churn-sub">Last four months, newest first · follows the filter above</div>
+    <div id="churn-table"></div>
+    <div class="table-note" id="churn-note"></div>
+  </div>
 </div>
 
 <!-- ========== BLOCK HEALTH TAB ========== -->
@@ -405,6 +412,8 @@ let allCleans = [...HIST_CLEANS];
 let allBlocks = [...HIST_BLOCKS];
 let auditMonths = null;   // {month: {core, other, unlinked}} once fetchAudits succeeds
 let blockFilter = 'all';
+let liveBlocks = null;    // [{code, kind, proj, first, last}] once fetchBlockData succeeds
+let liveChurned = null;   // the same rows for blocks churned so far in the month in progress
 let cleanFilter = 'all';
 let charts = {};
 Chart.register(ChartDataLabels);
@@ -584,6 +593,8 @@ async function fetchBlockData() {
       const f = r.fields;
       if (!f['First Clean Date'] || !f['Last Clean Date [Rollup]']) continue;
       blocks.push({
+        code: f['Block Code'] || r.id,
+        proj: [].concat(f['Projects'] || []).join(', '),
         first: new Date(f['First Clean Date']),
         last: new Date(f['Last Clean Date [Rollup]']),
         // Same four-way split as refresh.js blockKind(): keep them in sync.
@@ -620,7 +631,10 @@ async function fetchBlockData() {
     });
 
     const gone = { res: 0, other: 0, spons: 0, proj: 0 };
-    [...prevActive].filter(i => !curActive.has(i)).forEach(i => gone[blocks[i].kind]++);
+    const goneIdx = [...prevActive].filter(i => !curActive.has(i));
+    goneIdx.forEach(i => gone[blocks[i].kind]++);
+    liveBlocks = blocks;
+    liveChurned = goneIdx.map(i => churnRow(curMonthStr, blocks[i]));
     const churned = gone.res + gone.other + gone.spons + gone.proj;
 
     // Only add if not already in historical
@@ -1072,6 +1086,7 @@ const BLOCK_KINDS = [
 const kv = (d, k) => d[k] || 0;
 
 function renderBlockCharts() {
+  renderChurnTable();
   const data = allBlocks;
   const labels = xLabels(data);
   const f = blockFilter;
@@ -1158,6 +1173,74 @@ function renderBlockCharts() {
     kinds.map(k => legDot(k.color, 'New ' + k.label)).join('') +
     legDot('#d0392b', 'Churned') +
     '<div class="legend-item"><div class="legend-line" style="background:#1a1a18"></div> Net</div>';
+}
+
+// ── Churned blocks table ──
+// Which blocks dropped out, for the last four months on the chart. Completed
+// months come from HIST_CHURNED in data.js (refresh.js, log-derived, so the
+// rows add up to the chart's counts). The month in progress comes from the live
+// Blocks pull. If data.js predates HIST_CHURNED, completed months are rebuilt
+// from each block's present-day last clean instead: that misses a block which
+// churned and has since been cleaned again, and the note under the table says so.
+const KIND_LABEL = { res: 'Resident', other: 'Community / Commercial', spons: 'Sponsored', proj: 'Project / Grant' };
+const KIND_ORDER = ['res', 'other', 'spons', 'proj'];
+const BAKED_CHURNED = typeof HIST_CHURNED !== 'undefined' ? HIST_CHURNED : [];
+const BAKED_CHURNED_FROM = BAKED_CHURNED.reduce((m, d) => (!m || d.month < m ? d.month : m), null);
+const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function churnRow(month, b) {
+  return { month, code: b.code, kind: b.kind, proj: b.proj, last: b.last.toISOString().slice(0, 10) };
+}
+
+// Fallback for a completed month: active at the previous month end, last clean
+// more than CHURN_DAYS before this one. Months in UTC, as in refresh.js.
+function churnedFromRollup(month) {
+  const [y, m] = month.split('-').map(Number);
+  const ms = Date.UTC(y, m - 1, 1), me = Date.UTC(y, m, 1), win = CHURN_DAYS * 86400000;
+  return liveBlocks
+    .filter(b => b.first < ms && b.last >= ms - win && b.last < me - win)
+    .map(b => churnRow(month, b));
+}
+
+function renderChurnTable() {
+  const el = document.getElementById('churn-table');
+  if (!el) return;
+  const f = blockFilter;
+  const want = d => f === 'all' || d.kind === f || (f === 'core' && (d.kind === 'res' || d.kind === 'other'));
+  const approx = [], missing = [], summary = [];
+  let rows = [];
+  allBlocks.slice(-4).reverse().forEach(m => {
+    let list;
+    if (m._partial) list = liveChurned;
+    else if (BAKED_CHURNED_FROM && m.month >= BAKED_CHURNED_FROM) list = BAKED_CHURNED.filter(d => d.month === m.month);
+    else if (liveBlocks) { list = churnedFromRollup(m.month); approx.push(shortM(m.month)); }
+    if (!list) { missing.push(shortM(m.month)); return; }
+    list = list.filter(want).sort((a, b) =>
+      KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.code.localeCompare(b.code, undefined, { numeric: true }));
+    summary.push(`${shortM(m.month)}${m._partial ? ' so far' : ''}: ${list.length}`);
+    rows = rows.concat(list.map(d => ({ ...d, partial: m._partial })));
+  });
+
+  document.getElementById('churn-count').textContent = rows.length ? `· ${rows.length}` : '';
+  document.getElementById('churn-sub').textContent =
+    (summary.length ? summary.join(' · ') : 'Last four months') + ' · newest first · follows the filter above';
+  const notes = [];
+  if (approx.length) notes.push(`${approx.join(', ')}: rebuilt from each block's current last-clean date until the next monthly data refresh. A block that churned and has since been cleaned again is not listed, so these months can run a few short of the chart.`);
+  if (missing.length) notes.push(`${missing.join(', ')}: unavailable — live block data could not be loaded.`);
+  document.getElementById('churn-note').textContent = notes.join(' ');
+
+  if (!rows.length) {
+    el.innerHTML = missing.length ? '' : '<div style="font-size:12px;color:#6b6b66;padding:8px 0">No churned blocks in this view.</div>';
+    return;
+  }
+  const L = ' style="text-align:left"';
+  let html = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th${L}>Month churned</th><th${L}>Type</th><th>Last clean</th></tr></thead><tbody>`;
+  rows.forEach((r, i) => {
+    const edge = i && rows[i - 1].month !== r.month ? ' style="border-top:2px solid #d8d6cc"' : '';
+    html += `<tr${r.partial ? ' class="partial"' : ''}${edge}><td>${escHtml(r.code)}</td><td${L}>${shortM(r.month)}${r.partial ? ' *' : ''}</td>` +
+      `<td${L}>${KIND_LABEL[r.kind] || r.kind}${r.proj ? ' · ' + escHtml(r.proj) : ''}</td><td>${r.last || '—'}</td></tr>`;
+  });
+  el.innerHTML = html + '</tbody></table></div>';
 }
 
 // ── Data table ──

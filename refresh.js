@@ -30,6 +30,7 @@ const CLEANS_TABLE = 'tblaDXbhz6DEcytgh';
 // of month end. 42 (not 35) so a once-every-4-weeks block survives a two-week
 // slip; a weekly block six weeks dark is churned under either number.
 const CHURN_DAYS = 42;
+const CHURN_LIST_MONTHS = 6;   // months of named churned blocks kept in data.js
 const BAG_MAP = { rare: 0.25, light: 0.5, medium: 0.75, heavy: 1.25, severe: 2.0 };
 // Grant-funded projects (the Safe Steps programs). Every other value of the
 // Blocks `Projects` select — Area32, Philly Safe, TCB South St, WPNA — is a
@@ -197,7 +198,7 @@ async function buildBlockSeries(byBlock) {
   // blocks were backfilled to 2022-10-06 with no linked cleaning rows that old,
   // and the log alone would re-book them as new in 2026. See CLAUDE.md.
   const records = await fetchAll(BLOCKS_TABLE,
-    ['First Clean Date', 'Funding Type', 'Projects', EXCLUDE_FLAG]);
+    ['First Clean Date', 'Funding Type', 'Projects', 'Block Code', EXCLUDE_FLAG]);
   console.log(`  ${records.length} block records`);
 
   const blocks = [];
@@ -214,7 +215,8 @@ async function buildBlockSeries(byBlock) {
       if (first - auto > 86400000) floored++;
       first = auto;
     }
-    blocks.push({ first, cleans, kind: blockKind(r.fields), ptr: -1 });
+    blocks.push({ first, cleans, kind: blockKind(r.fields), ptr: -1,
+      code: r.fields['Block Code'] || r.id, proj: [].concat(r.fields['Projects'] || []).join(', ') });
   }
   console.log(`  ${blocks.length} blocks with clean history (${floored} floored by First Clean Date)`);
 
@@ -223,8 +225,13 @@ async function buildBlockSeries(byBlock) {
   const months = [];
   for (let y = 2022, m = 1; Date.UTC(y, m - 1, 1) <= today; m === 12 ? (y++, m = 1) : m++) months.push([y, m]);
 
+  // Who churned, not just how many: one row per block per month it dropped out,
+  // for the Block Growth tab's churned-blocks table. `last` is the block's last
+  // clean before it went dark. A block that churns, returns and churns again
+  // appears once per churn, which is what the monthly counts do too.
+  const churnedList = [];
   let prevActive = new Set();
-  return months.map(([y, m], idx) => {
+  const series = months.map(([y, m], idx) => {
     const ms = Date.UTC(y, m - 1, 1);
     const me = Date.UTC(y, m, 1);              // exclusive: first instant of next month
     const cutoff = me - CHURN_DAYS * 86400000;
@@ -245,11 +252,19 @@ async function buildBlockSeries(byBlock) {
     // so a month where project blocks roll off shouldn't read as core churn.
     const churnedIdx = idx > 0 ? [...prevActive].filter(i => !curActive.has(i)) : [];
     const gone = { res: 0, other: 0, spons: 0, proj: 0 };
-    churnedIdx.forEach(i => gone[blocks[i].kind]++);
+    const month = `${y}-${String(m).padStart(2, '0')}`;
+    churnedIdx.forEach(i => {
+      const b = blocks[i];
+      gone[b.kind]++;
+      const row = { month, code: b.code, kind: b.kind };
+      if (b.proj) row.proj = b.proj;
+      if (b.ptr >= 0) row.last = new Date(b.cleans[b.ptr]).toISOString().slice(0, 10);
+      churnedList.push(row);
+    });
     prevActive = curActive;
 
     return {
-      month: `${y}-${String(m).padStart(2, '0')}`,
+      month,
       core_active: active.res + active.other,
       res_active: active.res, other_active: active.other,
       spons_active: active.spons, proj_active: active.proj,
@@ -262,6 +277,7 @@ async function buildBlockSeries(byBlock) {
       net: (fresh.res + fresh.other + fresh.spons + fresh.proj) - churnedIdx.length
     };
   });
+  return { series, churned: churnedList };
 }
 
 // Completed months should now be stable run to run. If one moves anyway, it's
@@ -299,13 +315,17 @@ async function main() {
   }
 
   const { series: cleans, byBlock } = await buildCleaningSeries();
-  const blocks = await buildBlockSeries(byBlock);
+  const { series: blocks, churned } = await buildBlockSeries(byBlock);
 
   // Drop current partial month (it's computed live by the app)
   const now = new Date();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const cleansFinal = cleans.filter(d => d.month < curMonth);
   const blocksFinal = blocks.filter(d => d.month < curMonth);
+  // Churned blocks by name for the last CHURN_LIST_MONTHS completed months (the
+  // page shows four; the rest is slack so a late refresh still fills the table).
+  const listFrom = blocksFinal.slice(-CHURN_LIST_MONTHS)[0].month;
+  const churnedFinal = churned.filter(d => d.month >= listFrom && d.month < curMonth);
 
   const lastClean = cleansFinal[cleansFinal.length - 1];
   const lastBlock = blocksFinal[blocksFinal.length - 1];
@@ -324,6 +344,8 @@ async function main() {
 const HIST_CLEANS = ${JSON.stringify(cleansFinal)};
 
 const HIST_BLOCKS = ${JSON.stringify(blocksFinal)};
+
+const HIST_CHURNED = ${JSON.stringify(churnedFinal)};
 `;
 
   const outPath = path.join(__dirname, 'data.js');

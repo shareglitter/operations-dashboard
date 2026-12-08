@@ -163,6 +163,19 @@ block-level series, the Block Health tiers, the Funded Blocks KPIs and the
 overdue-clean check (`keepBlock()` in refresh.js, the `kept` filter in
 `fetchBlockData`). Cleaning Log rows are not filtered.
 
+**Churned blocks table (Dec 2026).** Last card on the tab: one row per churned
+block for the last four months on the chart, newest first — block code, month,
+kind (plus project name) and last clean; it follows the kind filter
+(`renderChurnTable` in `index.html`). Completed months come from
+**`HIST_CHURNED`** in `data.js`, written by `buildBlockSeries` for the last
+`CHURN_LIST_MONTHS` (6) completed months from the same churn set as the counts,
+so the rows add up to the chart. The month in progress comes from the live
+Blocks pull (`liveChurned`). If `data.js` has no `HIST_CHURNED` for a month,
+the page rebuilds it from each block's present-day rollup
+(`churnedFromRollup`) and says so under the table: a block that churned and
+was later cleaned again is missing (Dec 8, 2026 check: Sep 9 vs 11 on the
+chart, Oct 4 vs 5, Nov 175 vs 176). No new proxy fields.
+
 Because the series is rebuilt from Airtable's *current* state, past months can
 shift between runs when block records are edited (dates set, cleaning rows
 relinked). Two runs two days apart moved Aug core active 389 → 391. Nothing
