@@ -1,11 +1,11 @@
 // Glitter Pilots Dashboard — Compost site usage (vendor pickup log)
-// Auto-generated 2026-12-09 by compost_refresh.js — do not hand-edit.
+// Auto-generated 2026-12-11 by compost_refresh.js — do not hand-edit.
 // Source: Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)
-// 167 pickups, 2026-04-01 → 2026-12-09, 5 sites, 1 flags
+// 169 pickups, 2026-04-01 → 2026-12-11, 5 sites, 2 flags
 
 const COMPOST_DATA = {
- "asOf": "2026-12-09",
- "generated": "2026-12-09",
+ "asOf": "2026-12-11",
+ "generated": "2026-12-11",
  "source": "Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)",
  "binGallons": 32,
  "lbsPerGallon": 4,
@@ -19,9 +19,9 @@ const COMPOST_DATA = {
   "FULL_OF_RECENT": 2
  },
  "network": {
-  "ratio": 1,
-  "weekGallons": 80,
-  "weekLbs": 320,
+  "ratio": 0.9,
+  "weekGallons": 72,
+  "weekLbs": 288,
   "weekPickups": 5
  },
  "sites": [
@@ -32,21 +32,21 @@ const COMPOST_DATA = {
    "note": null,
    "day": "Fri",
    "first": "2026-04-03",
-   "last": "2026-12-04",
+   "last": "2026-12-11",
    "lastStatus": "pickup",
    "lastGallons": 8,
-   "lastVisit": "2026-12-04",
-   "pickups": 35,
+   "lastVisit": "2026-12-11",
+   "pickups": 36,
    "skips": 1,
    "empties": 3,
    "fulls": 6,
-   "gallons": 504,
-   "lbs": 2016,
+   "gallons": 512,
+   "lbs": 2048,
    "recentN": 3,
    "recentAvg": 5.3,
    "baselineN": 8,
-   "baselineAvg": 10,
-   "ratio": 0.53,
+   "baselineAvg": 9,
+   "ratio": 0.59,
    "recentFulls": 0
   },
   {
@@ -56,21 +56,21 @@ const COMPOST_DATA = {
    "note": null,
    "day": "Fri",
    "first": "2026-04-03",
-   "last": "2026-12-04",
+   "last": "2026-12-11",
    "lastStatus": "pickup",
-   "lastGallons": 16,
-   "lastVisit": "2026-12-04",
-   "pickups": 36,
+   "lastGallons": 8,
+   "lastVisit": "2026-12-11",
+   "pickups": 37,
    "skips": 0,
    "empties": 0,
    "fulls": 5,
-   "gallons": 616,
-   "lbs": 2464,
+   "gallons": 624,
+   "lbs": 2496,
    "recentN": 3,
-   "recentAvg": 16,
+   "recentAvg": 13.3,
    "baselineN": 8,
    "baselineAvg": 16,
-   "ratio": 1,
+   "ratio": 0.83,
    "recentFulls": 0
   },
   {
@@ -1482,6 +1482,22 @@ const COMPOST_DATA = {
    "gallons": 16,
    "lbs": 64,
    "desc": "1/2 full"
+  },
+  {
+   "site": "christian",
+   "date": "2026-12-11",
+   "status": "pickup",
+   "gallons": 8,
+   "lbs": 32,
+   "desc": "1/4 full"
+  },
+  {
+   "site": "kimball",
+   "date": "2026-12-11",
+   "status": "pickup",
+   "gallons": 8,
+   "lbs": 32,
+   "desc": "1/4 full"
   }
  ],
  "flags": [
@@ -1489,7 +1505,13 @@ const COMPOST_DATA = {
    "site": "christian",
    "level": "investigate",
    "kind": "drop",
-   "text": "Usage dropped: last 3 pickups average 5.3 gal vs 10 gal over the 8 before (−47%), while the other sites held (+0%) — check for contamination, access or signage"
+   "text": "Usage dropped: last 3 pickups average 5.3 gal vs 9 gal over the 8 before (−41%), while the other sites held (−11%) — check for contamination, access or signage"
+  },
+  {
+   "site": "kimball",
+   "level": "watch",
+   "kind": "dip",
+   "text": "Light pickup on Dec 11: 8 gal vs 16 gal usual — one reading, watch next week"
   }
  ],
  "issues": [
