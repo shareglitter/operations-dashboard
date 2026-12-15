@@ -1,11 +1,11 @@
 // Glitter Pilots Dashboard — Compost site usage (vendor pickup log)
-// Auto-generated 2026-12-11 by compost_refresh.js — do not hand-edit.
+// Auto-generated 2026-12-15 by compost_refresh.js — do not hand-edit.
 // Source: Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)
-// 169 pickups, 2026-04-01 → 2026-12-11, 5 sites, 2 flags
+// 170 pickups, 2026-04-01 → 2026-12-14, 5 sites, 2 flags
 
 const COMPOST_DATA = {
- "asOf": "2026-12-11",
- "generated": "2026-12-11",
+ "asOf": "2026-12-14",
+ "generated": "2026-12-15",
  "source": "Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)",
  "binGallons": 32,
  "lbsPerGallon": 4,
@@ -20,9 +20,9 @@ const COMPOST_DATA = {
  },
  "network": {
   "ratio": 0.9,
-  "weekGallons": 72,
-  "weekLbs": 288,
-  "weekPickups": 5
+  "weekGallons": 40,
+  "weekLbs": 160,
+  "weekPickups": 4
  },
  "sites": [
   {
@@ -104,16 +104,16 @@ const COMPOST_DATA = {
    "note": null,
    "day": "Mon",
    "first": "2026-04-20",
-   "last": "2026-12-07",
+   "last": "2026-12-14",
    "lastStatus": "pickup",
    "lastGallons": 8,
-   "lastVisit": "2026-12-07",
-   "pickups": 33,
+   "lastVisit": "2026-12-14",
+   "pickups": 34,
    "skips": 0,
    "empties": 0,
    "fulls": 1,
-   "gallons": 304,
-   "lbs": 1216,
+   "gallons": 312,
+   "lbs": 1248,
    "recentN": 3,
    "recentAvg": 8,
    "baselineN": 8,
@@ -1494,6 +1494,14 @@ const COMPOST_DATA = {
   {
    "site": "kimball",
    "date": "2026-12-11",
+   "status": "pickup",
+   "gallons": 8,
+   "lbs": 32,
+   "desc": "1/4 full"
+  },
+  {
+   "site": "green",
+   "date": "2026-12-14",
    "status": "pickup",
    "gallons": 8,
    "lbs": 32,
