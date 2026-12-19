@@ -1,11 +1,11 @@
 // Glitter Pilots Dashboard — Compost site usage (vendor pickup log)
-// Auto-generated 2026-12-18 by compost_refresh.js — do not hand-edit.
+// Auto-generated 2026-12-19 by compost_refresh.js — do not hand-edit.
 // Source: Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)
-// 172 pickups, 2026-04-01 → 2026-12-16, 5 sites, 2 flags
+// 173 pickups, 2026-04-01 → 2026-12-18, 5 sites, 1 flags
 
 const COMPOST_DATA = {
- "asOf": "2026-12-16",
- "generated": "2026-12-18",
+ "asOf": "2026-12-18",
+ "generated": "2026-12-19",
  "source": "Bennett Compost — Commercial Weight Tracking (vendor Google Sheet)",
  "binGallons": 32,
  "lbsPerGallon": 4,
@@ -20,9 +20,9 @@ const COMPOST_DATA = {
  },
  "network": {
   "ratio": 0.9,
-  "weekGallons": 48,
-  "weekLbs": 192,
-  "weekPickups": 3
+  "weekGallons": 56,
+  "weekLbs": 224,
+  "weekPickups": 4
  },
  "sites": [
   {
@@ -32,21 +32,21 @@ const COMPOST_DATA = {
    "note": null,
    "day": "Fri",
    "first": "2026-04-03",
-   "last": "2026-12-11",
+   "last": "2026-12-18",
    "lastStatus": "pickup",
    "lastGallons": 8,
-   "lastVisit": "2026-12-11",
-   "pickups": 36,
+   "lastVisit": "2026-12-18",
+   "pickups": 37,
    "skips": 1,
    "empties": 3,
    "fulls": 6,
-   "gallons": 512,
-   "lbs": 2048,
+   "gallons": 520,
+   "lbs": 2080,
    "recentN": 3,
-   "recentAvg": 5.3,
+   "recentAvg": 8,
    "baselineN": 8,
    "baselineAvg": 9,
-   "ratio": 0.59,
+   "ratio": 0.89,
    "recentFulls": 0
   },
   {
@@ -1522,15 +1522,17 @@ const COMPOST_DATA = {
    "gallons": 16,
    "lbs": 64,
    "desc": "1/2 full"
+  },
+  {
+   "site": "christian",
+   "date": "2026-12-18",
+   "status": "pickup",
+   "gallons": 8,
+   "lbs": 32,
+   "desc": "1/4 full"
   }
  ],
  "flags": [
-  {
-   "site": "christian",
-   "level": "investigate",
-   "kind": "drop",
-   "text": "Usage dropped: last 3 pickups average 5.3 gal vs 9 gal over the 8 before (−41%), while the other sites held (−11%) — check for contamination, access or signage"
-  },
   {
    "site": "kimball",
    "level": "watch",
