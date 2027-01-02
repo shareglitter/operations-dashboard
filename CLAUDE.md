@@ -513,6 +513,17 @@ with `Description` to its right, takes the cell above as the site name, and
 walks down to `TOTAL`. A new site or a new month needs nothing; a header that
 matches no `SITES` entry becomes an urgent `sheet` flag instead of vanishing.
 
+**One tab per year (found Jan 2, 2027).** The vendor added a `2027` tab in
+front of `2026` on Dec 28, 2026; the mirror then delivered only the new tab's
+pre-filled, empty January rows, the script parsed 0 pickups and the Action
+failed daily. The mirror must stack every year's tab in one array, newest
+first — `={IMPORTRANGE(url,"2027!A1:X500"); IMPORTRANGE(url,"2026!A1:X500")}` —
+which the position-free parser reads as is. **Each January: add the new tab to
+that formula.** The "Parsed 0 pickups" error names this cause. The vendor also
+sometimes types a date without a year ("12/31"); such a row takes the year of
+the first full date in its month section and is listed under `issues`
+(before this it ended the section and the pickup was dropped silently).
+
 `SITES` maps sheet headers → Block Codes, confirmed with the user Oct 2026:
 901 Christian → `2100Christian` (that's how the block is labeled), Kimball →
 `1900Kimball`, Uber → `1900Parrish`, Green → `1500Green`, Latona → `1200Latona`

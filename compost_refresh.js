@@ -94,8 +94,11 @@ function parseCSV(text) {
 }
 
 // ── Sheet → pickups ────────────────────────────────────────────────────────
-const DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-const toISO = s => { const m = DATE_RE.exec(s); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null; };
+// The year is optional: the vendor sometimes types "12/31". Such a row takes
+// the year of its neighbours in the same month section (see parseGrid).
+const DATE_RE = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/;
+const toISO = (s, year) => { const m = DATE_RE.exec(s); const y = m && (m[3] || year); return y ? `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null; };
+const yearOf = s => { const m = DATE_RE.exec(s); return m && m[3] ? m[3] : null; };
 // "1/4 full" → 0.25, "1 full" / "full" → 1, "empty" / "0" → 0, anything else → null
 function fracFromDesc(d) {
   const s = (d || '').toLowerCase();
@@ -122,12 +125,21 @@ function parseGrid(grid) {
       const header = cell(r - 1, c) || cell(r - 2, c);
       const site = SITES.find(s => s.match.test(header));
       if (!site) { if (header) unknown.add(header); continue; }
+      // Year for rows typed without one: the first full date in this section.
+      let sectionYear = null;
+      for (let rr = r + 1; rr < grid.length && !sectionYear; rr++) {
+        const d = cell(rr, c);
+        if (/^total$/i.test(cell(rr, c + 1)) || d === 'Date' || (d && !DATE_RE.test(d))) break;
+        sectionYear = yearOf(d);
+      }
       for (let rr = r + 1; rr < grid.length; rr++) {
         const d = cell(rr, c), desc = cell(rr, c + 1), gal = cell(rr, c + 2), lbs = cell(rr, c + 3);
         if (/^total$/i.test(desc) || d === 'Date') break;
         if (d && !DATE_RE.test(d)) break;             // ran into the next site header
         if (!d) continue;                              // blank rows inside a section (site started mid-month)
-        const date = toISO(d), where = `${site.label} ${d}`;
+        const date = toISO(d, sectionYear), where = `${site.label} ${d}`;
+        if (!date) { issues.push(`${where}: no year on the date and none nearby — row ignored`); continue; }
+        if (!yearOf(d)) issues.push(`${where}: no year on the date — read as ${date}`);
         const frac = fracFromDesc(desc);
         const galN = gal === '' ? null : Number(gal);
         const lbsN = lbs === '' ? null : Number(lbs);
@@ -291,7 +303,7 @@ async function main() {
   const text = await fetchSheet();
   const grid = parseCSV(text);
   const parsed = parseGrid(grid);
-  if (!parsed.pickups.length) throw new Error('Parsed 0 pickups — the sheet layout has probably changed (no "Date | Description" column groups found)');
+  if (!parsed.pickups.length) throw new Error('Parsed 0 pickups. Either the sheet layout changed (no "Date | Description" column groups found), or the mirror is only importing a tab with nothing recorded yet — the vendor starts a new tab each January (see CLAUDE.md → "Compost site usage")');
   const data = build(parsed);
 
   console.log(`\n${parsed.pickups.length} pickups, ${data.pickups[0].date} → ${data.asOf} (today ${TODAY})`);
